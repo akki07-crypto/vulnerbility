@@ -1,0 +1,153 @@
+{
+  "Missing CSP": {
+    "severity": "High",
+    "risk": "Cross-Site Scripting (XSS), data injection, and clickjacking attacks become possible. Attackers can steal user cookies, deface your site, or redirect users to malicious pages.",
+    "steps": [
+      "Identify your web server (Apache, Nginx, or application-level like Flask/Django).",
+      "Add the Content-Security-Policy header with appropriate directives.",
+      "Test your website thoroughly after adding CSP to ensure no legitimate resources are blocked.",
+      "Use a reporting endpoint to monitor CSP violations."
+    ],
+    "code_examples": {
+      "nginx": "add_header Content-Security-Policy \"default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.example.com; object-src 'none'; base-uri 'self';\" always;",
+      "apache": "Header always set Content-Security-Policy \"default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.example.com; object-src 'none'; base-uri 'self';\"",
+      "flask": "from flask import Flask, request\n@app.after_request\ndef add_csp(response):\n    response.headers['Content-Security-Policy'] = 'default-src \\'self\\'; script-src \\'self\\' https://cdn.example.com; object-src \\'none\\'; base-uri \\'self\\''\n    return response",
+      "django": "# In settings.py\nCSP_DEFAULT_SRC = (\"'self'\",)\nCSP_SCRIPT_SRC = (\"'self'\", \"https://cdn.example.com\")\nCSP_OBJECT_SRC = (\"'none'\",)\nCSP_BASE_URI = (\"'self'\",)"
+    },
+    "reference_links": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP",
+      "https://csp-evaluator.withgoogle.com/"
+    ]
+  },
+  "Missing HSTS": {
+    "severity": "High",
+    "risk": "SSL stripping attacks (downgrade from HTTPS to HTTP). Attackers can intercept sensitive data like passwords and credit card details.",
+    "steps": [
+      "Ensure your SSL/TLS certificate is valid and properly installed.",
+      "Add Strict-Transport-Security header to enforce HTTPS.",
+      "Start with a short max-age (e.g., 3600) and gradually increase to 31536000 (1 year) after testing.",
+      "Include subdomains if you own them: includeSubDomains."
+    ],
+    "code_examples": {
+      "nginx": "add_header Strict-Transport-Security \"max-age=31536000; includeSubDomains; preload\" always;",
+      "apache": "Header always set Strict-Transport-Security \"max-age=31536000; includeSubDomains; preload\"",
+      "flask": "response.headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains; preload'"
+    },
+    "reference_links": [
+      "https://hstspreload.org/",
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Strict-Transport-Security"
+    ]
+  },
+  "Missing XFO": {
+    "severity": "Medium",
+    "risk": "Clickjacking attacks. Attackers can load your website in an invisible iframe and trick users into performing unintended actions.",
+    "steps": [
+      "Add X-Frame-Options header to prevent your site from being embedded in iframes.",
+      "Choose DENY (strict) or SAMEORIGIN (if you need to allow same-origin iframes)."
+    ],
+    "code_examples": {
+      "nginx": "add_header X-Frame-Options \"SAMEORIGIN\" always;",
+      "apache": "Header always set X-Frame-Options \"SAMEORIGIN\"",
+      "flask": "response.headers['X-Frame-Options'] = 'SAMEORIGIN'"
+    },
+    "reference_links": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Frame-Options"
+    ]
+  },
+  "Missing X-CTO": {
+    "severity": "Medium",
+    "risk": "MIME-sniffing attacks. Browsers may execute uploaded non-executable files (like images containing HTML/JS) if MIME type is improperly guessed.",
+    "steps": [
+      "Enforce X-Content-Type-Options: nosniff header."
+    ],
+    "code_examples": {
+      "nginx": "add_header X-Content-Type-Options \"nosniff\" always;",
+      "apache": "Header always set X-Content-Type-Options \"nosniff\"",
+      "flask": "response.headers['X-Content-Type-Options'] = 'nosniff'"
+    },
+    "reference_links": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Content-Type-Options"
+    ]
+  },
+  "Missing Referrer": {
+    "severity": "Low",
+    "risk": "Information leakage via HTTP Referer header when users click outbound links.",
+    "steps": [
+      "Add Referrer-Policy header to control referrer data transmission."
+    ],
+    "code_examples": {
+      "nginx": "add_header Referrer-Policy \"strict-origin-when-cross-origin\" always;",
+      "flask": "response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'"
+    },
+    "reference_links": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Referrer-Policy"
+    ]
+  },
+  "SQL Injection": {
+    "severity": "Critical",
+    "risk": "Attackers can execute arbitrary SQL queries on your database. This can lead to data theft, data loss, privilege escalation, and even remote code execution.",
+    "steps": [
+      "Use parameterized queries (prepared statements) for ALL database interactions.",
+      "Never use string concatenation or interpolation to build SQL queries.",
+      "Use an ORM (e.g., SQLAlchemy, Django ORM, Hibernate) which handles parameterization by default.",
+      "Apply the principle of least privilege to database users (read-only if possible).",
+      "Implement input validation and sanitization as a defense-in-depth measure."
+    ],
+    "code_examples": {
+      "python_sqlalchemy": "# Parameterized with SQLAlchemy\nresult = session.execute(text(\"SELECT * FROM users WHERE id = :id\"), {\"id\": user_id})",
+      "python_raw": "# DO NOT USE string concatenation\n# WRONG: cursor.execute(f\"SELECT * FROM users WHERE id = {user_id}\")\n# CORRECT (MySQL):\ncursor.execute(\"SELECT * FROM users WHERE id = %s\", (user_id,))",
+      "node": "// Node.js (mysql2)\nconst [rows] = await connection.execute('SELECT * FROM users WHERE id = ?', [userId]);\n// OR using parameterized prepared statements.",
+      "php": "// PHP (PDO)\n$stmt = $pdo->prepare('SELECT * FROM users WHERE id = :id');\n$stmt->execute(['id' => $userId]);"
+    },
+    "reference_links": [
+      "https://owasp.org/www-community/attacks/SQL_Injection",
+      "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html"
+    ]
+  },
+  "XSS Reflection": {
+    "severity": "High",
+    "risk": "Reflected Cross-Site Scripting (XSS). Attackers craft links with malicious JavaScript payloads that execute in the context of victim user sessions.",
+    "steps": [
+      "Contextually encode all user input before outputting to HTML templates.",
+      "Use template engines (like Jinja2, React, Angular) that auto-escape variables by default.",
+      "Implement Content-Security-Policy (CSP) headers."
+    ],
+    "code_examples": {
+      "python_flask": "from markupsafe import escape\nsafe_input = escape(user_input)",
+      "js_react": "// React auto-escapes rendered text\n<div>{userInput}</div>"
+    },
+    "reference_links": [
+      "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html"
+    ]
+  },
+  "Sensitive File": {
+    "severity": "Critical",
+    "risk": "Exposed sensitive files (.env, .git, backup archives, config.json) leak credentials, API keys, database connection strings, and architecture source code.",
+    "steps": [
+      "Move environment files and database dumps outside the web server root directory.",
+      "Configure web server rules to deny access to dot-files and backup extensions.",
+      "Remove git metadata and backup archives from production servers."
+    ],
+    "code_examples": {
+      "nginx": "location ~ /\\.(env|git|htaccess) {\n    deny all;\n}",
+      "apache": "<FilesMatch \"^\\.(env|git)\">\n    Require all denied\n</FilesMatch>"
+    },
+    "reference_links": [
+      "https://owasp.org/www-project-top-ten/2021/A01_2021-Broken_Access_Control/"
+    ]
+  },
+  "CORS Open": {
+    "severity": "High",
+    "risk": "Arbitrary cross-origin resource sharing allowing untrusted external websites to read private API endpoints or authenticated user session data.",
+    "steps": [
+      "Do not echo arbitrary Origin headers or use wildcard '*' with credentials.",
+      "Validate incoming Origin against a trusted domain whitelist."
+    ],
+    "code_examples": {
+      "flask": "from flask_cors import CORS\nCORS(app, origins=['https://app.yourdomain.com'])"
+    },
+    "reference_links": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS"
+    ]
+  }
+}
